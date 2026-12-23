@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tax projection</title>
+<meta name="claude:search" content="Interactive tax projection calculator for federal and California income tax. Pick a tax year (2025, 2026 or 2027) and filing status, enter income, deductions, credits and payments, and see the refund or balance due update live. Save named scenarios and compare them side by side. White page with teal accents and stacked bars; also called a tax estimator or tax planner.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#eef3f3);--mut:light-dark(#545b61,#a5b1b3);--rule:light-dark(#d5dadb,#2b383b);--field:light-dark(#fff,#152024);--teal:light-dark(#0b5d63,#7fd0d2);--band:light-dark(#0b5d63,#0a3d42);--s1:light-dark(#2a78d6,#3987e5);--s2:light-dark(#eb6834,#d95926);--s3:light-dark(#1baf7a,#199e70);--paid:light-dark(#8b9498,#76858a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.w{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;line-height:1.1;margin:0}h1{font-size:clamp(32px,4.5vw,46px)}h2{font-size:25px}
+h3{font-size:17px;margin:0;font-weight:600}
+input,select,button{font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid var(--rule);border-radius:4px;min-height:44px;padding:6px 10px}
+button{cursor:pointer;font-weight:500}button.go{background:var(--band);color:#fff;border-color:transparent}
+:focus-visible{outline:3px solid var(--s1);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}.mut{color:var(--mut);font-size:14px}p{max-width:70ch}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.top{background:var(--band);color:#fff;padding-block:28px 32px}
+.top .row{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:end;justify-content:space-between}
+.pick{display:flex;flex-wrap:wrap;gap:12px}.pick label{display:grid;gap:4px;font-size:14px}
+.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:28px;border-top:1px solid #ffffff55;padding-top:18px}
+.big b{display:block;font:400 clamp(27px,4.4vw,46px)/1.15 "Libre Caslon Text",Georgia,serif}
+.big small{font-size:14px;color:#e0eeee}
+@media(max-width:600px){.big{grid-template-columns:1fr;gap:12px}.big b{font-size:32px}}
+</style>
+<header class="top"><div class="w">
+<div class="row"><h1>Tax projection</h1>
+<div class="pick"><label>Tax year<select id="year"><option>2025</option><option selected>2026</option><option>2027</option></select></label>
+<label>Filing status<select id="status"><option value="mfj">Married filing jointly</option><option value="single">Single</option><option value="hoh">Head of household</option><option value="mfs">Married filing separately</option></select></label></div></div>
+<div class="big num" aria-live="polite"><div><span id="fL"></span><b id="fV"></b><small id="fN"></small></div><div><span id="cL"></span><b id="cV"></b><small id="cN"></small></div><div><span>Total tax, both returns</span><b id="tV"></b><small id="tN"></small></div></div>
+</div></header>
+<style>
+.main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:40px;padding-block:32px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}}
+form fieldset{border:0;border-top:1px solid var(--rule);margin:0 0 20px;padding:14px 0 0}legend{float:left;width:100%;font-weight:600;font-size:17px;margin-bottom:8px}legend+*{clear:both}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 140px;gap:12px;align-items:center;padding:4px 0}.f small{display:block;color:var(--mut);font-size:13px;line-height:1.35}
+.f input:not([type=checkbox]){width:100%;text-align:right;font-variant-numeric:tabular-nums}.f input[type=checkbox]{width:24px;min-height:24px;height:24px;justify-self:end;accent-color:var(--band)}
+.out section{margin-bottom:32px}.out h2{margin-bottom:14px}
+.bar{display:grid;grid-template-columns:104px minmax(0,1fr) 78px;gap:10px;align-items:center;margin:8px 0;font-size:14px}.bar .t{display:flex;gap:2px;height:24px}.bar i{display:block;height:100%}.bar i:last-child{border-radius:0 4px 4px 0}.bar span:last-child{text-align:right}
+.key{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px;margin-top:10px}.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:24px 32px}
+dl{margin:8px 0 0}dl div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--rule);font-size:15px}dd{margin:0;white-space:nowrap;flex:none}@media(min-width:861px){.out{position:sticky;top:20px;align-self:start}}dl .s{font-weight:600;border-bottom-color:var(--ink)}
+.next{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}.next b{display:block;font-size:22px;color:var(--teal)}
+.note{border-block:1px solid var(--rule);padding:12px 0;margin:0 0 20px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+</style>
+<main class="w main">
+<form id="form"><p class="mut" style="margin-top:0">Enter what you expect for the year you picked. Your numbers stay in this browser and are not sent anywhere.</p>
+<div class="acts"><button type="button" id="clear">Clear all</button><button type="button" id="undo" disabled>Undo</button></div><div id="fields"></div></form>
+<div class="out">
+<section><h2>Tax against what you've paid</h2><div id="bars" class="num"></div><div class="key" id="key"></div></section>
+<div id="notes"></div>
+<section><h2>How it adds up</h2><div class="steps num"><div><h3>Federal</h3><dl id="fd"></dl></div><div><h3>California</h3><dl id="cd"></dl></div></div></section>
+<section><h2>What the next $1,000 changes</h2><div class="next num" id="next"></div><p class="mut">Federal and California tax combined.</p></section>
+</div></main>
+<style>
+.sc{border-top:1px solid var(--rule);padding-block:32px}.save{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}.save input{flex:1 1 220px;max-width:360px}
+table{border-collapse:collapse;width:100%}th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}th{font-size:14px;font-weight:500;color:var(--mut)}th:first-child,td:first-child{text-align:left}td button{min-height:44px;margin-left:6px}
+td small{display:block;color:var(--mut);font-size:13px}.cur{font-weight:600}
+@media(max-width:700px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--mut);font-weight:400}.stack td:first-child::before,.stack td:last-child::before{content:none}}
+.foot{border-top:1px solid var(--rule);padding-block:28px 48px}.foot li{margin-bottom:6px}.foot ul{padding-left:20px;columns:2 340px;gap:40px;font-size:15px}
+</style>
+<section class="w sc"><h2>Compare scenarios</h2><p class="mut">Save the current inputs under a name, change something, then compare. Saved scenarios stay in this browser only.</p>
+<form class="save" id="saveF"><input id="scName" aria-label="Scenario name" placeholder="Name, such as Sell stock in January" maxlength="60"><button class="go">Save scenario</button></form>
+<table class="stack"><thead><tr><th>Scenario</th><th>Federal tax</th><th>California tax</th><th>Total tax</th><th>Difference from current</th><th></th></tr></thead><tbody id="scB"></tbody></table></section>
+<footer class="w foot"><h2>What this leaves out</h2><ul>
+<li>Alternative minimum tax. This matters most if you exercise incentive stock options.</li>
+<li>Refundable credits (including the refundable part of the child tax credit and the earned income credit).</li>
+<li>The marketplace subsidy repayment is not calculated. Enter it from Form 8962.</li>
+<li>Income limits on the business income deduction, and the taxable share of Social Security benefits.</li>
+<li>Penalties and interest are not calculated. The penalty target assumes payments were made on time.</li>
+<li>California is for full-year residents. Its higher mortgage limit and credits beyond exemptions are not included.</li>
+<li>2027 uses California's 2026 rates, because 2027 rates aren't published yet. The 2026 and 2027 income limits for reducing California deductions and exemption credits are estimates.</li>
+<li>For joint filers with self-employment income, wages are assumed to belong to the other spouse.</li></ul>
+<p class="mut">A planning estimate, not a tax return or tax advice. Check big decisions with a CPA. Rates: IRS Rev. Proc. 2024-40, 2025-32 and 2026-35; California Franchise Tax Board Tax News, October 2025 and 2026.</p></footer>
+<script id="engine">
+const R=[.10,.12,.22,.24,.32,.35,.37],CR=[.01,.02,.04,.06,.08,.093,.103,.113,.123];
+const S=(single,mfj,hoh,mfs)=>({single,mfj,hoh,mfs});
+const FED={
+2025:{br:S([11925,48475,103350,197300,250525,626350],[23850,96950,206700,394600,501050,751600],[17000,64850,103350,197300,250500,626350],[11925,48475,103350,197300,250525,375800]),cg:S([48350,533400],[96700,600050],[64750,566700],[48350,300000]),std:S(15750,31500,23625,15750),old:[2000,1600],salt:40000,sp:500000,ctc:2200,wb:176100},
+2026:{br:S([12400,50400,105700,201775,256225,640600],[24800,100800,211400,403550,512450,768700],[17700,67450,105700,201750,256200,640600],[12400,50400,105700,201775,256225,384350]),cg:S([49450,545500],[98900,613700],[66200,579600],[49450,306850]),std:S(16100,32200,24150,16100),old:[2050,1650],salt:40400,sp:505000,ctc:2200,wb:184500},
+2027:{br:S([12800,52025,109125,208325,264550,661375],[25600,104050,218250,416650,529100,793650],[18250,69650,109100,208300,264550,661350],[12800,52025,109125,208325,264550,396825]),cg:S([51050,563200],[102100,633600],[68350,598400],[51050,316800]),std:S(16600,33200,24925,16600),old:[2100,1700],salt:40804,sp:510050,ctc:2300,wb:192300}};
+const c25=[11079,26264,41452,57542,72724,371479,445771,742953],c26=[11456,27157,42861,59498,75197,384109,460927,768213];
+const CA={2025:{br:S(c25,[22158,52528,82904,115084,145448,742958,891542,1485906],[22173,52530,67716,83805,98990,505208,606251,1010417],c25),std:5706,ex:153,dep:475,lim:S(252203,504411,378310,252203)},
+2026:{br:S(c26,[22912,54314,85722,118996,150394,768218,921854,1536426],[22927,54316,70018,86654,102356,522385,626864,1044771],c26),std:5900,ex:158,dep:491,lim:S(260778,521561,391173,260778)}};
+CA[2027]=CA[2026];
+const pos=x=>Math.max(0,x);
+function brk(x,b,r){let t=0,lo=0;for(let i=0;i<r.length;i++){const hi=b[i]??Infinity;if(x>lo)t+=(Math.min(x,hi)-lo)*r[i];lo=hi}return t}
+function compute(s){
+ const y=FED[s.year],c=CA[s.year],st=s.status,mfj=st==='mfj',mfs=st==='mfs',v=k=>+s[k]||0,p=k=>pos(v(k)),late=s.year>=2026;
+ // self-employment tax
+ const se=pos(v('selfEmp'))*.9235,room=mfj?y.wb:pos(y.wb-p('wages')),seTax=se<400?0:Math.min(se,room)*.124+se*.029;
+ // capital gains: net short and long, cap a net loss
+ const net=v('st')+v('lt')-p('carry'),cap=Math.max(net,mfs?-1500:-3000),pref0=Math.min(p('qualDiv'),p('div'))+pos(Math.min(v('lt')-p('carry'),net));
+ const income=p('wages')+p('unemp')+p('int')+p('div')+cap+v('rental')+v('selfEmp')+v('other');
+ const adj=seTax/2+p('hsa')+p('ira'),agi=income-adj;
+ // federal deductions
+ const saltCap=mfs?Math.max(5000,y.salt/2-.3*pos(agi-y.sp/2)):Math.max(10000,y.salt-.3*pos(agi-y.sp)),saltAll=p('stTax')+p('prop'),salt=Math.min(saltAll,saltCap);
+ const char=late?pos(p('charity')-.005*pos(agi)):p('charity');
+ let item=salt+p('mort')+char+p('otherItem');
+ const n65=Math.min(p('old'),mfj?2:1),std=y.std[st]+n65*y.old[mfj||mfs?1:0],stdPlus=std+(late?Math.min(p('charity'),mfj?2000:1000):0);
+ const senior=mfs?0:n65*pos(6000-.06*pos(agi-(mfj?150000:75000)));
+ if(late)item-=2/37*Math.min(item,pos(agi-senior-y.br[st][5]));
+ const itemized=item>stdPlus,ded=Math.max(item,stdPlus);
+ const before=pos(agi-ded-senior),qbi=Math.min(p('qbi'),.2*pos(before-pref0)),taxable=pos(before-qbi);
+ const pref=Math.min(pref0,taxable),ord=taxable-pref,ordTax=brk(ord,y.br[st],R),[z,f]=y.cg[st];
+ const in0=Math.min(pos(z-ord),pref),in15=Math.min(pos(f-Math.max(ord,z)),pref-in0),gainTax=in15*.15+(pref-in0-in15)*.2;
+ const incTax=ordTax+gainTax,ctc=pos(p('kids')*y.ctc+p('deps')*500-50*Math.ceil(pos(agi-(mfj?400000:200000))/1000));
+ const credits=Math.min(incTax,ctc+p('ftc')+p('otherCr'));
+ // surtaxes
+ const nii0=p('int')+p('div')+cap+(s.passive?v('rental'):0),stShare=itemized&&agi>0&&saltAll?p('stTax')*salt/saltAll*Math.min(1,pos(nii0)/agi):0;
+ const niit=.038*Math.min(pos(nii0-stShare),pos(agi-(mfj?250000:mfs?125000:200000)));
+ const addMed=.009*pos(p('wages')+se-(mfj?250000:mfs?125000:200000));
+ const other=niit+addMed+seTax+p('aca'),fed=incTax-credits+other,fedPaid=p('fedWH')+p('fedEst');
+ // California
+ const cAgi=agi-p('unemp')+p('hsa'),over=pos(agi-c.lim[st]);
+ let cItem=p('prop')+p('mort')+p('charity')+p('otherItem');cItem-=Math.min(.06*over,.8*cItem);
+ const cStd=c.std*(mfj||st==='hoh'?2:1),cItemized=cItem>cStd,cDed=Math.max(cItem,cStd),cTaxable=pos(cAgi-cDed);
+ const red=6*Math.ceil(over/(mfs?1250:2500)),persons=(mfj?2:1)+n65,ex=pos(c.ex-red)*persons+pos(c.dep-red)*(p('kids')+p('deps'));
+ const cBase=brk(cTaxable,c.br[st],CR),cCred=Math.min(cBase,ex),bh=.01*pos(cTaxable-1e6),ca=cBase-cCred+bh,caPaid=p('caWH')+p('caEst');
+ // payment target that avoids a federal underpayment penalty
+ const hi=v('lastAgi')>(mfs?75000:150000),lastT=p('lastTax')?p('lastTax')*(hi?1.1:1):Infinity,target=fed-fedPaid<1000?0:Math.min(.9*fed,lastT);
+ return{income,adj,agi,itemized,ded,senior,qbi,taxable,ord,pref,ordTax,gainTax,credits,niit,addMed,seTax,aca:p('aca'),other,fed,fedPaid,fedBal:fed-fedPaid,cAgi,cItemized,cDed,cTaxable,cBase,cCred,bh,ca,caPaid,caBal:ca-caPaid,target,cap,net,saltCut:itemized&&salt<saltAll?saltAll-salt:0,total:fed+ca}}
+</script>
+<script>{
+const $=i=>document.getElementById(i),money=n=>(Math.round(n)<0?'−':'')+'$'+Math.abs(Math.round(n)).toLocaleString('en-US'),esc=t=>String(t).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
+const G=[['Work income',[['wages','Wages','W-2 box 1, all jobs. Includes bonus, RSUs and severance'],['selfEmp','Self-employment profit','After expenses'],['unemp','Unemployment benefits','Not taxed by California']]],
+['Investments and other income',[['int','Taxable interest'],['div','Dividends, total'],['qualDiv','Of those, qualified'],['st','Short-term gains','Use a minus for a loss'],['lt','Long-term gains','Use a minus for a loss'],['carry','Losses carried from earlier years','Enter as a positive number'],['rental','Rental and K-1 income','After expenses'],['passive','Rental and K-1 count as investment income','Adds them to the 3.8% surtax base','c'],['other','Other taxable income','Such as IRA withdrawals or Roth conversions']]],
+['Deductions',[['stTax','State income tax paid','Withheld or paid during the year'],['prop','Property and other local tax'],['mort','Mortgage interest'],['charity','Charitable gifts'],['otherItem','Other itemized deductions','Medical only above 7.5% of income'],['hsa','HSA contributions','Only what you paid outside payroll. Not deductible in California'],['ira','Deductible IRA contributions'],['qbi','Business income deduction','From Form 8995']]],
+['Family and credits',[['kids','Children under 17'],['deps','Other dependents'],['old','Filers aged 65 or over'],['ftc','Foreign tax credit'],['otherCr','Other federal credits','Such as education or child care'],['aca','Marketplace subsidy to repay','From Form 8962']]],
+['Already paid for this year',[['fedWH','Federal tax withheld'],['fedEst','Federal estimated payments'],['caWH','California tax withheld','On your W-2 or paystub'],['caEst','California estimated payments']]],
+['Last year, for the penalty check',[['lastTax','Total federal tax last year'],['lastAgi','Adjusted gross income last year']]]];
+const ids=G.flatMap(g=>g[1].map(f=>f[0]));
+const BASE={year:2026,status:'mfj'};
+$('fields').innerHTML=G.map(([t,fs])=>`<fieldset><legend>${t}</legend>${fs.map(([id,l,h,c])=>`<div class="f"><label for="${id}">${l}${h?`<small>${h}</small>`:''}</label>${c?`<input type="checkbox" id="${id}">`:`<input id="${id}" type="number" inputmode="decimal" step="any" placeholder="0">`}</div>`).join('')}</fieldset>`).join('');
+let store={};try{store=JSON.parse(localStorage.getItem('taxproj1'))||{}}catch{}
+let saved=Array.isArray(store.saved)?store.saved:[],past=null,prior=store.prior||{};
+const read=()=>{const s={year:+$('year').value,status:$('status').value};for(const i of ids)s[i]=$(i).type==='checkbox'?$(i).checked:$(i).value===''?'':+$(i).value;return s};
+const write=s=>{$('year').value=s.year;$('status').value=s.status;for(const i of ids)$(i).type==='checkbox'?$(i).checked=!!s[i]:$(i).value=s[i]??'';lastYear=+s.year};
+let lastYear=2026;
+const dl=(el,rows)=>el.innerHTML=rows.filter(r=>r[1]||r[2]).map(([l,v,t])=>`<div class="${t?'s':''}"><dt>${l}</dt><dd>${money(v)}</dd></div>`).join('');
+function render(){
+ const s=read(),r=compute(s),y=s.year;
+ try{localStorage.setItem('taxproj1',JSON.stringify({cur:s,saved,prior}))}catch{}
+ $('fL').textContent=r.fedBal>=0?'Federal balance due':'Federal refund';$('fV').textContent=money(Math.abs(r.fedBal));$('fN').textContent=`${money(r.fed)} tax, ${money(r.fedPaid)} paid`;
+ const noCA=!r.caPaid;$('cL').textContent=noCA?'California tax':r.caBal>=0?'California balance due':'California refund';$('cV').textContent=money(noCA?r.ca:Math.abs(r.caBal));$('cN').textContent=noCA?'Enter California payments to see what you owe':`${money(r.ca)} tax, ${money(r.caPaid)} paid`;
+ $('tV').textContent=money(r.total);$('tN').textContent=r.agi>0?`${(r.total/r.agi*100).toFixed(1)}% of adjusted gross income`:'Enter income to begin';
+ const reg=pos(r.ordTax-r.credits),gain=r.ordTax+r.gainTax-r.credits-reg,max=Math.max(r.fed,r.fedPaid,r.ca,r.caPaid,1),K=[['Tax on regular income','--s1'],['Federal tax on long-term gains and qualified dividends','--s2'],['Surtaxes, self-employment tax and subsidy repayment','--s3'],['Paid','--paid']];
+ const bar=(l,segs,t)=>`<div class="bar"><span>${l}</span><div class="t">${segs.filter(x=>x[0]>0).map(([v,k])=>`<i title="${K[k][0]}: ${money(v)}" style="width:${v/max*100}%;background:var(${K[k][1]})"></i>`).join('')}</div><span>${money(t)}</span></div>`;
+ $('bars').innerHTML=bar('Federal tax',[[reg,0],[gain,1],[r.other,2]],r.fed)+bar('Federal paid',[[r.fedPaid,3]],r.fedPaid)+bar('California tax',[[r.ca,0]],r.ca)+bar('California paid',[[r.caPaid,3]],r.caPaid);
+ $('key').innerHTML=K.map(k=>`<span><i style="background:var(${k[1]})"></i>${k[0]}</span>`).join('');
+ const n=[];
+ if(r.target){const gap=r.target-r.fedPaid;n.push(gap>0?`<b>Penalty check:</b> paying ${money(r.target)} in federal tax for ${y} generally avoids an underpayment penalty. You are ${money(gap)} short. The last ${y} estimated payment is due January 15, ${y+1}.`:`<b>Penalty check:</b> you've paid at least the ${money(r.target)} that generally avoids a federal underpayment penalty.`);if(!s.lastTax)n[n.length-1]+=` Add last year's tax for a more exact target.`}
+ if(r.net<r.cap)n.push(`Only ${money(-r.cap)} of your capital loss counts this year. ${money(r.cap-r.net)} carries forward.`);
+ if(r.saltCut)n.push(`The federal cap on state and local tax removes ${money(r.saltCut)} of your deduction.`);
+ if(y===2027)n.push('California figures for 2027 use 2026 rates until the state publishes new ones.');
+ if(s.status==='mfs')n.push('Filing separately: enter only your own share. California community property rules usually split wages and other shared income between spouses.');
+ $('notes').innerHTML=n.map(t=>`<p class="note">${t}</p>`).join('');
+ dl($('fd'),[['Total income',r.income,1],['Adjustments',-r.adj],['Adjusted gross income',r.agi,1],[r.itemized?'Itemized deductions':'Standard deduction',-r.ded],['Senior deduction',-r.senior],['Business income deduction',-r.qbi],['Taxable income',r.taxable,1],['Tax on regular income',r.ordTax],['Tax on gains and dividends',r.gainTax],['Credits',-r.credits],['Investment surtax (3.8%)',r.niit],['Extra Medicare tax (0.9%)',r.addMed],['Self-employment tax',r.seTax],['Subsidy repayment',r.aca],['Total federal tax',r.fed,1],['Payments',-r.fedPaid],[r.fedBal>=0?'Balance due':'Refund',Math.abs(r.fedBal),1]]);
+ dl($('cd'),[['Federal adjusted gross income',r.agi,1],['California adjustments',r.cAgi-r.agi],[r.cItemized?'Itemized deductions':'Standard deduction',-r.cDed],['Taxable income',r.cTaxable,1],['Tax from rate schedule',r.cBase],['Exemption credits',-r.cCred],['Tax over $1 million (1%)',r.bh],['Total California tax',r.ca,1],['Payments',-r.caPaid],...(noCA?[]:[[r.caBal>=0?'Balance due':'Refund',Math.abs(r.caBal),1]])]);
+ const d=(k,a)=>compute({...s,[k]:(+s[k]||0)+a}).total-r.total,sg=x=>(Math.round(x)>0?'+':'')+money(x);
+ $('next').innerHTML=[['More wages','wages'],['More long-term gains','lt'],['More to a deductible IRA','ira']].map(([l,k])=>`<div><b>${sg(d(k,1000))}</b>${l}</div>`).join('');
+ const H=['Scenario','Federal tax','California tax','Total tax','Difference from current',''],ST={mfj:'Married filing jointly',single:'Single',hoh:'Head of household',mfs:'Married filing separately'};
+ $('scB').innerHTML=[{name:'Current inputs',s},...saved].map((x,i)=>{const q=compute(x.s),c=[`${esc(x.name)}<small>${+x.s.year}, ${ST[x.s.status]}</small>`,money(q.fed),money(q.ca),money(q.total),i?sg(q.total-r.total):'',i?`<button type="button" data-l1="${i-1}" aria-label="Load ${esc(x.name)}">Load</button><button type="button" data-d="${i-1}" aria-label="Remove ${esc(x.name)}">Remove</button>`:''];return`<tr class="${i?'':'cur'}">${c.map((h,j)=>i||j<4?`<td data-l="${H[j]}">${h}</td>`:'<td></td>').join('')}</tr>`}).join('');
+}
+const set=s=>{past=read();write(s);$('undo').disabled=false;render()};
+$('form').addEventListener('submit',e=>e.preventDefault());$('form').addEventListener('input',render);$('status').addEventListener('change',render);
+// last year's figures belong to one tax year, so keep a set for each
+$('year').addEventListener('change',()=>{prior[lastYear]=[$('lastTax').value,$('lastAgi').value];const y=+$('year').value,p=prior[y]||['',''];$('lastTax').value=p[0];$('lastAgi').value=p[1];lastYear=y;render()});
+$('clear').onclick=()=>set({year:+$('year').value,status:$('status').value});
+$('undo').onclick=()=>{if(past){write(past);past=null;$('undo').disabled=true;render()}};
+$('saveF').addEventListener('submit',e=>{e.preventDefault();saved.push({name:$('scName').value.trim()||'Scenario '+(saved.length+1),s:read()});$('scName').value='';render()});
+$('scB').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.d){saved.splice(+b.dataset.d,1);render()}else set({...saved[+b.dataset.l1].s})});
+const start=d=>{if(d?.saved){saved=d.saved;prior=d.prior||{}}write(d?.cur||store.cur||BASE);render()};
+const h=window.claude?.hot;h?.snapshot?.(()=>({cur:read(),saved,prior}));h?.ready?h.ready(start):start(h?.data);
+}</script></body></html>
