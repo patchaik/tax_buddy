@@ -1,0 +1,8 @@
+# Tax documents and baselines must never be committed
+*.pdf
+*.json
+*.csv
+*.xlsx
+.venv/
+__pycache__/
+.DS_Store

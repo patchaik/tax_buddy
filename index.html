@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Tax projection</title>
-<meta name="claude:search" content="Interactive tax projection calculator for federal and California income tax. Pick a tax year (2025, 2026 or 2027) and filing status, enter income, deductions, credits and payments, and see the refund or balance due update live. Save named scenarios and compare them side by side. White page with teal accents and stacked bars; also called a tax estimator or tax planner.">
+<meta name="claude:search" content="Interactive tax projection calculator for federal and California income tax. Load a baseline from last year's return or pick a tax year (2025, 2026 or 2027) and filing status, enter income, deductions, credits and payments, and see the refund or balance due update live. Save named scenarios and compare them side by side. White page with teal accents and stacked bars; also called a tax estimator or tax planner.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text&display=swap">
 <style>
@@ -50,7 +50,7 @@ dl{margin:8px 0 0}dl div{display:flex;justify-content:space-between;gap:12px;pad
 </style>
 <main class="w main">
 <form id="form"><p class="mut" style="margin-top:0">Enter what you expect for the year you picked. Your numbers stay in this browser and are not sent anywhere.</p>
-<div class="acts"><button type="button" id="clear">Clear all</button><button type="button" id="undo" disabled>Undo</button></div><div id="fields"></div></form>
+<div class="acts"><button type="button" id="pickF">Load baseline file</button><input type="file" id="baseF" accept=".json,application/json" hidden><button type="button" id="clear">Clear all</button><button type="button" id="undo" disabled>Undo</button></div><p id="baseM" class="note" role="status" hidden></p><div id="fields"></div></form>
 <div class="out">
 <section><h2>Tax against what you've paid</h2><div id="bars" class="num"></div><div class="key" id="key"></div></section>
 <div id="notes"></div>
@@ -171,6 +171,19 @@ const set=s=>{past=read();write(s);$('undo').disabled=false;render()};
 $('form').addEventListener('submit',e=>e.preventDefault());$('form').addEventListener('input',render);$('status').addEventListener('change',render);
 // last year's figures belong to one tax year, so keep a set for each
 $('year').addEventListener('change',()=>{prior[lastYear]=[$('lastTax').value,$('lastAgi').value];const y=+$('year').value,p=prior[y]||['',''];$('lastTax').value=p[0];$('lastAgi').value=p[1];lastYear=y;render()});
+$('pickF').onclick=()=>$('baseF').click();
+$('baseF').addEventListener('change',async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;const say=t=>{$('baseM').hidden=false;$('baseM').textContent=t};
+ let b;try{b=JSON.parse(await file.text())}catch{return say('That file could not be read. Choose the .json file made by read_return.py.')}
+ if(b?.type!=='tax_buddy_baseline'||!b.inputs)return say('That is not a baseline file. Choose the .json file made by read_return.py.');
+ const y=+b.year;if(![2025,2026].includes(y)||!['mfj','single','hoh','mfs'].includes(b.status))return say('This app can start from a 2025 or 2026 return. The file is for '+(y||'an unknown year')+'.');
+ const s={year:y,status:b.status},f=b.filed||{};for(const i of ids)if(i!=='passive'&&Number.isFinite(b.inputs[i])&&b.inputs[i])s[i]=b.inputs[i];
+ const q=compute(s),name=y+' return',nx={...s,year:y+1,lastTax:Number.isFinite(f.fedTax)?f.fedTax:Math.round(q.fed),lastAgi:Number.isFinite(f.agi)?f.agi:Math.round(q.agi)};
+ for(const i of['fedWH','fedEst','caWH','caEst','aca'])delete nx[i];
+ if(q.net<0){delete nx.st;delete nx.lt;if(q.net<q.cap)nx.carry=q.cap-q.net}
+ saved=[{name,s},...saved.filter(x=>x.name!==name)];prior[y+1]=[nx.lastTax,nx.lastAgi];set(nx);
+ const cmp=(l,a,z)=>Number.isFinite(z)?` ${l}: your return shows ${money(z)}, this app calculates ${money(a)}.`:'';
+ const off=Number.isFinite(f.fedTax)&&Math.abs(q.fed-f.fedTax)>Math.max(100,.01*f.fedTax);
+ say(`${y} return saved as a scenario.${cmp('Federal tax',q.fed,f.fedTax)}${cmp('California tax',q.ca,f.caTax)}${off?' The federal difference is large, so check the amounts in the file.':''} ${y+1} now starts from your ${y} income and deductions. Update them, then enter what you have paid for ${y+1}.`)});
 $('clear').onclick=()=>set({year:+$('year').value,status:$('status').value});
 $('undo').onclick=()=>{if(past){write(past);past=null;$('undo').disabled=true;render()}};
 $('saveF').addEventListener('submit',e=>{e.preventDefault();saved.push({name:$('scName').value.trim()||'Scenario '+(saved.length+1),s:read()});$('scName').value='';render()});
